@@ -1,10 +1,28 @@
-.DS_Store
-re-1/.DS_Store
-are-1/a01/.DS_Store
-are-1/a01/research_contract_v1.aux
-are-1/a01/research_contract_v1.bbl
-are-1/a01/research_contract_v1.bcf
-are-1/a01/research_contract_v1.blg
-are-1/a01/research_contract_v1.log
-are-1/a01/research_contract_v1.out
-are-1/a01/research_contract_v1.run.xml
+# macOS
+**/.DS_Store
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Editor
+.vscode/
+.idea/
+
+# Python (if any future tooling)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Reference paper PDFs (large; check licensing before committing)
+are-i/knowledge/

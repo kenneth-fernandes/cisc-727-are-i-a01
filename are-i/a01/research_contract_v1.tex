@@ -1,0 +1,455 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  CISC-727 — A01: Research Contract v1, Research Approach Selection,
+%                  and Literature Review Seed
+%
+%  APA 7 Style  |  12 pt  |  1-inch margins
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[12pt]{article}
+
+% ─── Geometry & Margins ──────────────────────────────────────────────────────
+\usepackage[margin=1in]{geometry}
+
+% ─── Fonts & Encoding ────────────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}            % Times-like font (APA preference)
+
+% ─── APA Bibliography ────────────────────────────────────────────────────────
+\usepackage[style=apa,backend=biber,sortcites=true]{biblatex}
+\DeclareLanguageMapping{american}{american-apa}
+\addbibresource{../references/references.bib}
+
+% ─── Packages ─────────────────────────────────────────────────────────────────
+\usepackage{setspace}            % line spacing
+\usepackage{parskip}             % space between paragraphs, no indent
+\usepackage{titlesec}            % heading formatting
+\usepackage{enumitem}            % list customization
+\usepackage{hyperref}            % clickable links
+\usepackage{graphicx}            % figures
+\usepackage{booktabs}            % professional tables
+\usepackage{xcolor}              % color for placeholder text
+\usepackage{csquotes}            % proper quotation handling for biblatex
+\usepackage{tabularx}            % flexible-width tables
+
+% ─── Hyperlink styling ───────────────────────────────────────────────────────
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+% ─── Line spacing (APA: double) ──────────────────────────────────────────────
+\doublespacing
+
+% ─── Heading formatting (APA-inspired) ───────────────────────────────────────
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape}{\thesubsubsection.}{0.5em}{}
+
+% ─── Placeholder command (remove in final version) ───────────────────────────
+\newcommand{\placeholder}[1]{\textcolor{red}{\textit{[#1]}}}
+
+% ─── Title Page Content ──────────────────────────────────────────────────────
+\title{%
+    \vspace{1in}
+    \textbf{Research Contract v1}\\[0.3em]
+    \large Research Approach Selection and Literature Review Seed\\[1.5em]
+    \large CISC-727 --- Research Explorations Computer Science - I\\[0.3em]
+}
+\author{%
+    Kenneth Peter Fernandes\\
+    Department of Computer and Information Sciences\\
+    Harrisburg University of Science and Technology\\[1.5em]
+    Instructor: Prof. Majid Shaalan, Ph.D.
+}
+\date{\today}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  TITLE PAGE
+% ──────────────────────────────────────────────────────────────────────────────
+\maketitle
+\thispagestyle{empty}
+\newpage
+\setcounter{page}{1}
+
+% ══════════════════════════════════════════════════════════════════════════════
+%  PART I — RESEARCH CONTRACT
+% ══════════════════════════════════════════════════════════════════════════════
+\section*{Part I: Research Contract}
+\addcontentsline{toc}{section}{Part I: Research Contract}
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  1. RESEARCH QUERY & CLAIM
+%  (Rubric criterion 1 — 15 pts)
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Research Query and Claim}
+
+\subsection{Research Query Statement}
+I want to study how to make Transformer-based Large Language Models (LLMs) cheaper to run, especially for long contexts, by reducing GPU compute time, memory usage, and energy per generated token. My focus is on dense attention, which is the standard attention mechanism used in Transformers where each token can attend to many other tokens; this is powerful but becomes expensive as the context grows longer. Approaching this as a combined systems and computer architecture problem, I will keep the same attention math (``exact dense attention'') but make it run more efficiently by (1) using IO-aware attention kernels (such as the ideas in FlashAttention) and (2) improving how the KV cache is stored, compressed, and managed during inference, with the end goal of moving toward Small Language Model (SLM)-like resource usage while preserving the strong long-context behavior expected from LLMs. The process of narrowing a topic into a defensible research question follows the approach outlined by \textcite{BoothColombWilliams2008}.
+
+\subsection{Claim Type}
+This is primarily a performance, cost/energy-efficiency, and scalability claim. This research claims that combining (a) exact but IO-efficient dense attention computation, reducing unnecessary memory reads and writes, with (b) smarter KV-cache compression and memory management can reduce energy-per-token and peak GPU memory during long-context inference, while maintaining long-context task quality at approximately the same level compared to commonly used dense-attention inference baselines. The motivation is that IO-aware kernels (such as FlashAttention) help reduce memory traffic but do not address the fundamental issue that dense attention still grows quickly with context length, and KV-cache growth and management remains a key practical bottleneck in real serving systems such as vLLM/PagedAttention.
+
+\subsection{Scope Boundaries}
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{In scope:} Decoder-only Transformer LLMs that perform causal dense self-attention (each new token attends to earlier tokens) and therefore rely heavily on the KV cache during autoregressive decoding. The scope includes three technical areas: (1) exact dense attention kernel efficiency (e.g., tiling and fusion ideas used to reduce GPU memory traffic in FlashAttention-style approaches), (2) KV-cache reduction methods such as Multi-Query Attention (MQA) and Grouped-Query Attention (GQA) that share or group keys and values across heads to reduce memory and bandwidth, and (3) KV-cache memory management approaches that treat KV storage like an operating-systems paging problem, as done in PagedAttention/vLLM. Evaluation will focus on long-context understanding and generation using a standard benchmark such as LongBench (and smaller variants if needed for feasibility).
+    \item \textbf{Out of scope:} Training a brand-new foundation model from scratch is excluded. This work does not claim to fully solve the theoretical $O(n^2)$ worst-case scaling of dense attention in every scenario; instead, the focus is on practical reductions in cost (time, memory, energy) under realistic long-context inference conditions. Multilingual performance, real-time production guarantees (such as strict SLOs/SLAs), and multi-node distributed inference are not the main focus in this ARE-I stage, though they may be future extensions.
+\end{itemize}
+
+\subsection{Falsifiability Statement}
+The claim would be disproved if, when testing the same model under comparable inference settings, the combined approach (efficient dense attention + KV-cache compression/management) does not meaningfully improve resource usage, or if it improves resource usage but causes a clear drop in long-context quality. Concretely, the claim is considered falsified if the approach cannot achieve at least ${\sim}20\%$ lower energy-per-token and/or ${\sim}30\%$ lower peak GPU memory compared to the baseline, without causing more than a 1\% absolute drop in the chosen long-context benchmark score (e.g., an aggregate LongBench score), using a pre-registered evaluation protocol.
+
+\subsection{Baseline Comparator}
+The primary baseline will be a widely used dense-attention serving setup using vLLM/PagedAttention-style KV-cache management together with a standard dense attention implementation (and standard precision KV cache such as FP16/BF16 where applicable). This is an appropriate baseline because it is specifically designed to improve LLM serving throughput by reducing KV-cache waste and fragmentation, while still operating within the dense-attention framework and still requiring KV storage as contexts grow. A secondary baseline will be ``kernel-only'' improvements, i.e., FlashAttention-style exact dense attention without additional KV compression or eviction, so the gains from kernel IO-efficiency can be isolated from gains due to KV-cache changes.
+
+\subsection{Metrics and Success Criteria}
+Success is defined as ``better efficiency without breaking model usefulness.'' This means measuring resource outcomes (energy, memory, throughput) alongside long-context quality. A method is not considered successful if it only shifts cost; for example, saving memory but causing the model to fail long-context reasoning tasks. Long-context quality will be measured using a standardized benchmark protocol such as LongBench so the evaluation is consistent and not cherry-picked.
+
+\begin{table}[h!]
+\centering
+\caption{Evaluation Metrics and Success Criteria}
+\label{tab:metrics}
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{Metric} & \textbf{Definition} & \textbf{Success Threshold} \\
+\midrule
+Energy per generated token (J/token) & Total energy used during generation $\div$ number of generated tokens (from GPU power telemetry/logging integrated over time). & $\geq 20\%$ lower than baseline at matched quality \\
+Peak GPU memory (GB) & Maximum GPU memory used during long-context decoding (including KV cache). & $\geq 30\%$ lower than baseline \\
+Throughput (tokens/sec) & Generated tokens $\div$ wall-clock time under fixed batch/concurrency and context length. & $\geq 25\%$ higher than baseline (or maintained while meeting energy/memory targets) \\
+Long-context quality (e.g., LongBench score) & Benchmark task score aggregated using the benchmark's official scoring. & $\leq 1\%$ absolute drop vs.\ baseline (or improved) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Constraints}
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Data constraints:} Publicly available datasets and benchmarks only, prioritizing long-context benchmarks like LongBench (or a smaller subset if needed for time and compute).
+    \item \textbf{Compute constraints:} A single GPU (or a small fixed number if required by available hardware), with a limited number of model sizes, context lengths, and runs so the pilot is feasible while still demonstrating the real long-context KV/attention bottleneck.
+    \item \textbf{Platform constraints:} Linux-based environment with a modern deep learning framework (e.g., PyTorch) and CUDA-capable GPUs; hardware and software versions will be reported since kernel performance can depend heavily on them.
+    \item \textbf{Time constraints:} For the ARE-I timeline, the plan begins with a small but defensible evaluation (few models, 2--3 context regimes, benchmark slice) and expands if pilot results are promising.
+\end{itemize}
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  2. NEUTRALITY AND BIAS PLAN
+%  (Exercises 1.2 and 1.5 outputs)
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Neutrality and Bias Plan}
+
+\subsection{Personal Viewpoint Disclosure}
+I am still learning several parts of this area, but I already understand the basics of Transformers and attention at a high level (attention as a softmax-weighted sum), and I have some understanding of GPU performance concepts like memory hierarchy and bandwidth limitations. My background makes me naturally see this as a ``systems + algorithm'' problem, where the same math can run very differently depending on memory movement and caching. Because of that, I may be biased toward solutions that keep dense attention ``exact'' and toward approaches that are easier to deploy in real inference stacks (e.g., kernel optimizations and KV-cache memory managers). At the same time, I recognize that IO-aware kernels help with memory traffic but do not remove dense attention's long-context scaling challenges, and KV-cache behavior is a major limiting factor in serving.
+
+\subsection{Neutrality Controls}
+
+\begin{enumerate}[leftmargin=2em]
+    \item Pre-register the plan: Before running the main experiments, write down the hypotheses, baselines, workloads (context lengths, batch sizes), and success thresholds to avoid changing goals after seeing results.
+    \item Use standardized benchmarks: Use established benchmarks (e.g., LongBench) rather than creating custom test sets that could accidentally favor the proposed approach.
+    \item Ablation discipline: Test changes separately (kernel-only, KV-only, combined) so it is possible to honestly attribute what caused improvement or regression.
+    \item Report negative results: If an approach saves memory but hurts reasoning or long-context quality, report it clearly rather than hiding it.
+    \item Compare against multiple baselines: Compare against a strong serving baseline (PagedAttention/vLLM) and a strong kernel baseline (FlashAttention-style exact attention) so the comparison is fair.
+\end{enumerate}
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+%  PART II — RESEARCH APPROACH SELECTION
+%  (Rubric criteria 2, 3, 4 — 40 pts total)
+% ══════════════════════════════════════════════════════════════════════════════
+\newpage
+\section*{Part II: Research Approach Selection}
+\addcontentsline{toc}{section}{Part II: Research Approach Selection}
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  3. ANCHOR PAPER (Task B1)
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Anchor Paper}
+
+The anchor paper for this work is \textit{FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness} \parencite{dao2022flashattentionfastmemoryefficientexact}. The paper addresses the long-standing problem that standard self-attention is slow and memory-hungry for long sequences not because of arithmetic intensity but because conventional implementations materialize the full $N \times N$ attention matrix in GPU high-bandwidth memory (HBM), making the operation memory-bandwidth bound. Its central methodological contribution is to reformulate exact softmax attention as an IO-aware algorithm: the authors introduce tiling and an online softmax accumulator inside a fused CUDA kernel so that the $N \times N$ intermediate is never written back to HBM, and they trade additional FLOPs (recomputation in the backward pass) for substantially fewer HBM reads/writes. Empirically, on a single A100 (40~GB), with 8 heads, head dimension 64, batch size 16, and sequence lengths spanning 128--65{,}536, FlashAttention reports up to ${\sim}3\times$ wall-clock speedups in the common 128--2K regime, linear (rather than quadratic) memory footprint, and end-to-end training improvements on BERT-large, GPT-2, and Long Range Arena benchmarks without changing the attention objective.
+
+The research question I adapt from this paper, reframed for autoregressive long-context inference (rather than training), is: \textit{at what context lengths and under which KV-cache management strategies does an IO-aware exact dense attention kernel deliver meaningful reductions in energy-per-token and peak GPU memory, while preserving long-context task quality, on a single GPU?} Whereas the anchor paper isolates the attention-kernel layer during training, my study extends the question to inference-time serving conditions where the KV cache, not the attention matrix, becomes the dominant memory pressure.
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  4. CRESWELL WORLDVIEW / DESIGN / METHODS
+%  (Rubric criterion 2 — 15 pts; Task B2)
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Creswell Approach Justification (Figure 1.1)}
+
+This selection follows the framework of worldviews, research designs, and methods proposed by \textcite{CreswellCreswell2017}, specifically the combinatorial logic captured in Figure~1.1 of that text.
+
+\subsection{Worldview}
+The selected worldview is \textbf{postpositivist}. The research purpose is to make precise, falsifiable, and replicable performance claims about an engineered computational system: dense attention plus KV-cache management on a single GPU. A postpositivist stance is consistent with this purpose because it (a) treats the underlying causal mechanisms (memory traffic, KV-cache footprint, kernel scheduling) as observable through controlled measurement, (b) commits to pre-registered hypotheses with predefined success thresholds, and (c) accepts that all measurements are imperfect approximations of an underlying performance ``truth'' and must be reported with uncertainty. A constructivist or transformative worldview is not appropriate here because the object of study is hardware-software behavior under controlled inputs, not socially situated meaning-making.
+
+\subsection{Research Design}
+The design is a \textbf{controlled experimental benchmark study} with a factorial structure. The independent variables are: (i) attention-kernel implementation (standard PyTorch attention vs.\ FlashAttention-style IO-aware kernel), (ii) KV-cache management policy (dense MHA + na\"ive cache vs.\ GQA/MQA + paged KV vs.\ paged KV + quantization), (iii) context length in $\{1, 2, 4, 8, 16\}$~K tokens, and (iv) precision (FP16/BF16 baseline). The dependent variables are the four metrics in Table~\ref{tab:metrics}. Each cell is run with multiple seeds and warm-up iterations to control for run-to-run variance. This design is appropriate because the research question asks \textit{at what regime and under which combinations} the joint approach helps, which requires varying conditions systematically rather than studying a single deployment in depth.
+
+\subsection{Methods (Data Collection and Analysis)}
+\textbf{Data collection.} Quantitative instrumentation only: GPU power telemetry via NVML for energy-per-token, \texttt{torch.cuda.max\_memory\_allocated} and \texttt{nvidia-smi} for peak memory, wall-clock timing of decode loops for throughput and latency, and the official LongBench scoring script for long-context quality. Profiler traces (Nsight Compute / PyTorch profiler) supplement results to attribute observed differences to HBM traffic vs.\ compute vs.\ launch overhead. \textbf{Analysis.} Per-condition descriptive statistics (median, IQR), pairwise comparisons against the baseline using nonparametric tests (Wilcoxon signed-rank for paired conditions; Mann--Whitney U otherwise), and Bonferroni correction for the multi-cell sweep. Quality vs.\ resource trade-offs are visualized as Pareto fronts.
+
+\subsection{Justification Linking Question to Approach}
+The research question is causal and quantitative (does combining IO-aware attention with KV-cache management reduce energy and memory while preserving quality?), measurable (the four chosen metrics map directly onto the claim), and constrained to engineered systems with reproducible inputs. A postpositivist worldview supports the falsifiability and replication commitments; a controlled experimental design isolates the contributions of each independent variable through ablations; and quantitative instrumentation produces the kind of evidence (numerical thresholds with uncertainty) that the claim requires. Together, this combination is the most direct route from the research question to defensible evidence.
+
+\subsection{Alternative Approach Considered}
+A credible alternative is a \textbf{constructivist case study} of a single production LLM serving deployment, using qualitative interviews with infrastructure engineers and archival incident reports to characterize bottlenecks. This was rejected for two reasons. First, the research question requires regime-spanning, generalizable comparisons against multiple baselines under matched conditions; a single-site case study cannot isolate the contribution of FlashAttention vs.\ KV management vs.\ workload mix. Second, the claim is operationalized as numeric thresholds (e.g., ${\geq}20\%$ energy reduction, ${\leq}1\%$ quality drop), which require controlled measurement rather than interpretive synthesis. A pure analytical-simulation approach (e.g., a roofline model alone) was also considered but rejected as insufficient on its own, because IO-bound performance depends on real driver, kernel, and cache behavior that simulation abstractions can mispredict; an analytical roofline is therefore retained only as a sanity-check companion, not as the primary evidence base.
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  5. QUANTITATIVE vs QUALITATIVE vs MIXED METHODS
+%  (Rubric criterion 3 — 10 pts; Task B3)
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Quantitative, Qualitative, or Mixed-Methods Classification}
+
+\subsection{Classification}
+This study is \textbf{quantitative}. All evidence in support of the claim is derived from numerical measurements (energy, memory, throughput, benchmark scores) collected under controlled, replicable conditions, and the claim itself is operationalized as numeric thresholds that can be tested statistically.
+
+\subsection{Three Distinguishing Characteristics}
+Following \textcite{CreswellCreswell2017}, three characteristics that distinguish quantitative from qualitative research, applied directly to this study, are summarized in Table~\ref{tab:quant-qual}.
+
+\begin{table}[h!]
+\centering
+\caption{Quantitative vs.\ Qualitative Distinctions Applied to This Study}
+\label{tab:quant-qual}
+\begin{tabularx}{\textwidth}{l X X X}
+\toprule
+\textbf{Characteristic} & \textbf{Quantitative} & \textbf{Qualitative} & \textbf{My Study} \\
+\midrule
+1. Nature of data & Numeric measurements collected with calibrated instruments & Textual, observational, or interpretive material from informants & Energy/token (J), peak GPU memory (GB), throughput (tok/s), LongBench score---all numeric, instrument-collected per run \\
+2. Mode of inquiry / reasoning & Deductive: pre-registered hypotheses tested against thresholds & Inductive: themes emerge from data; theory is generated rather than tested & Pre-registered thresholds (${\geq}20\%$ energy reduction, ${\leq}1\%$ quality drop) are deductively tested via paired nonparametric tests \\
+3. Generalization stance & Seeks generalization across conditions via controlled variation and statistical inference & Seeks depth and contextual richness within a bounded case & The factorial sweep across context lengths, kernels, and KV policies aims to characterize a regime, not to interpret a single deployment \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Mixed-Methods Integration (if applicable)}
+This study is single-method (quantitative) and is not mixed methods. A qualitative component is not added because the research question does not require interpretation of human meaning-making; the object of study is system behavior under controlled inputs, and adding interviews or thematic coding would not strengthen the falsifiability of the claim. Where qualitative-style synthesis appears (e.g., narrative discussion of why one regime helps more than another), it is treated as analytical commentary on quantitative results rather than as an independent qualitative strand.
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  6. REASONING FRAMEWORK
+%  (Rubric criterion 4 — part of 15 pts; Task B4)
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Reasoning Framework}
+
+\subsection{Framework Identification}
+The reasoning framework for this study is characterized along three dimensions:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Formal vs.\ Informal Reasoning:} Predominantly \textbf{informal experimental reasoning}, scaffolded by formal IO-complexity arguments. The empirical claim (about energy, memory, and quality on real hardware) is established through measured outcomes rather than a closed-form proof, but the prediction that an IO-aware kernel should help in the memory-bandwidth-bound regime is grounded in formal IO-complexity analysis from the FlashAttention literature \parencite{dao2022flashattentionfastmemoryefficientexact}. The formal reasoning sets expectations; the informal experimental reasoning tests them.
+    \item \textbf{Direct vs.\ Indirect Arguments/Proofs:} The argument is \textbf{direct}. Each metric in Table~\ref{tab:metrics} is measured on the system under study, and the claim is evaluated by direct comparison against pre-registered thresholds, not by contradiction or by reduction to a related claim.
+    \item \textbf{Deductive vs.\ Inductive vs.\ Abductive Reasoning:} \textbf{Primarily deductive, with an abductive component.} Deduction: from the IO-complexity theory and prior empirical results, predictions are generated (e.g., ``IO-aware kernels should yield throughput gains that grow with sequence length''), and the experiments test whether those predictions hold. Abduction: where observed behavior departs from predictions (for example, a regime where joint kernel + KV-management gains are sub-additive), the analysis searches for the most plausible mechanistic explanation using profiler traces and ablations.
+\end{itemize}
+
+\subsection{Claim--Reasoning--Evidence Mapping}
+\textit{My claim} is that combining IO-aware exact dense attention with KV-cache compression and management reduces energy-per-token and peak GPU memory during long-context LLM inference, while preserving long-context task quality, relative to a strong dense-attention serving baseline. \textit{My reasoning approach} is deductive: from established IO-complexity arguments and prior empirical results, I predict that joint optimization will yield measurable gains in the memory-bandwidth-bound regime (long context, single GPU), and I test these predictions against pre-registered numeric thresholds; an abductive layer is used to explain unexpected sub- or super-additive interactions between kernel and cache changes. \textit{The evidence} I will collect to support or refute this claim consists of paired per-condition measurements of energy/token, peak memory, throughput, and LongBench score across a controlled factorial sweep, plus profiler traces that attribute observed differences to HBM traffic, KV-cache footprint, or compute.
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  7. IMPLEMENTATION METHODOLOGY
+%  (Rubric criterion 4 — part of 15 pts; Task B5)
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Implementation Methodology (Computational Method Fit)}
+
+\subsection{Methodology Selection and Justification}
+The implementation direction for this study is selected along four dimensions:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Parametric vs.\ Nonparametric:} \textbf{Nonparametric statistical analysis.} Run-to-run latency, throughput, and energy distributions are typically heavy-tailed (driver, scheduler, and thermal effects produce occasional large outliers), so paired Wilcoxon signed-rank tests and Mann--Whitney U tests are preferred to t-tests. Confidence intervals on medians use bootstrap resampling rather than Gaussian assumptions.
+    \item \textbf{Neural vs.\ Classical:} \textbf{Neural workload, classical systems intervention.} The system under study is a neural decoder-only LLM (e.g., Llama-2-7B--class or Mistral-7B--class), but the interventions evaluated are classical systems and computer-architecture techniques: kernel tiling and fusion, head-sharing in attention (MQA/GQA \parencite{shazeer2019fasttransformerdecodingwritehead,ainslie2023gqatraininggeneralizedmultiquery}), paged memory management \parencite{kwon2023efficientmemorymanagementlarge}, and KV-cache quantization \parencite{hooper2025kvquant10millioncontext}.
+    \item \textbf{Symbolic vs.\ Statistical vs.\ Hybrid:} \textbf{Hybrid.} The empirical evidence base is statistical (measurements + nonparametric tests), but is interpreted within a symbolic/analytical framing (IO-complexity model, roofline analysis) so that observed gains can be attributed to a named mechanism rather than reported as black-box improvements.
+    \item \textbf{Simulation vs.\ Empirical Measurement vs.\ Both:} \textbf{Both, with empirical measurement primary.} Empirical measurement on real GPUs is the primary evidence source because IO behavior depends on driver, kernel, and cache effects that simulation tends to abstract away. An analytical roofline model is retained as a sanity check: large empirical departures from roofline predictions trigger investigation rather than being accepted at face value.
+\end{itemize}
+
+\subsection{Baseline Comparator and Pilot Metrics}
+The baseline comparator (consistent with Section~1.5) is a vLLM/PagedAttention serving stack \parencite{kwon2023efficientmemorymanagementlarge} with standard dense Multi-Head Attention and FP16/BF16 KV cache. A secondary kernel-only baseline uses FlashAttention-style exact attention \parencite{dao2022flashattentionfastmemoryefficientexact,dao2023flashattention2fasterattentionbetter} without KV compression, so the contributions of kernel IO-efficiency and KV-cache management can be isolated. The pilot metrics for Sprint~2 are: (i) \textbf{peak GPU memory (GB)} during decoding at 4K and 8K context, and (ii) \textbf{throughput (tokens/sec)} at the same context lengths. Energy-per-token and LongBench scores are introduced as the experimental harness matures.
+
+\subsection{Assumptions and Validation}
+The implementation methodology rests on the following assumptions, each with an explicit validation step:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textit{The chosen workloads are memory-bandwidth bound at long context.} Validated by Nsight Compute / PyTorch profiler traces showing HBM read/write volume relative to compute throughput; if a workload is found to be compute-bound, it is excluded from the IO-aware kernel comparison.
+    \item \textit{Energy telemetry from NVML is sufficiently accurate at the per-decode-loop granularity.} Validated by replicate runs and by cross-checking against wall-power measurements where available; reported energy is averaged over multiple runs with reported uncertainty.
+    \item \textit{LongBench scores reflect task quality faithfully under the chosen prompt format.} Validated by running the baseline on the official LongBench evaluation script and confirming reproduction of published baseline numbers within tolerance before any intervention is applied.
+    \item \textit{KV-cache compression methods (MQA/GQA, quantization) preserve long-context behavior at the precisions tested.} Validated by ablation: each cache change is evaluated alone before being combined with kernel changes.
+    \item \textit{Run-to-run variance is bounded.} Validated by reporting median and IQR over $\geq 5$ runs per cell with fixed random seeds for the model and benchmark.
+\end{itemize}
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+%  PART III — LITERATURE REVIEW SEED
+%  (Rubric criterion 5 — 15 pts)
+% ══════════════════════════════════════════════════════════════════════════════
+\newpage
+\section*{Part III: Literature Review Seed}
+\addcontentsline{toc}{section}{Part III: Literature Review Seed}
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  8. LITERATURE REVIEW SEED
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Literature Review Seed}
+
+\textbf{Context and anchor paper.} The Transformer architecture introduced by \textcite{vaswani2023attentionneed} replaced recurrence with self-attention, but its per-layer cost is $O(n^2 \cdot d)$ in sequence length $n$, which becomes the dominant resource bottleneck as context windows grow. \textcite{dao2022flashattentionfastmemoryefficientexact} reframed this bottleneck as an input/output (IO) problem: standard attention implementations are slow not because of arithmetic but because they materialize the $N\times N$ score and weight matrices in GPU high-bandwidth memory, incurring expensive memory traffic. FlashAttention proposes a tiled, fused, IO-aware kernel that performs exact softmax attention while keeping the large intermediates on-chip, trading additional FLOPs (recomputation in the backward pass) for substantially fewer HBM reads/writes. On a single A100~40~GB with 8 heads and head dimension~64, the authors report up to ${\sim}3\times$ kernel speedups in the 128--2K context regime, linear (rather than quadratic) memory footprint, and end-to-end training-time gains on BERT-large, GPT-2, and Long Range Arena. The method's stated assumptions and limitations include (a) the IO model is an abstraction validated empirically on specific GPUs, (b) the implementation requires custom CUDA kernels and may not transfer cleanly across architectures, and (c) the optimality argument is single-GPU and primarily targets training rather than inference. Subsequent work extends the kernel for better parallelism \parencite{dao2023flashattention2fasterattentionbetter} and asynchrony at low precision \parencite{shah2024flashattention3fastaccurateattention}, but the IO-aware framing remains the methodological core.
+
+\textbf{Related methods and findings.} Beyond IO-aware exact kernels, the efficient-Transformer literature divides into two adjacent strategies. \textit{Sparse-attention} methods reduce cost by computing only a structured subset of token-token interactions: \textcite{beltagy2020longformerlongdocumenttransformer} uses sliding-window local attention plus a small set of task-driven global tokens, and \textcite{zaheer2021bigbirdtransformerslonger} combines local, random, and global edges to recover near-linear scaling while preserving theoretical expressivity. \textit{Linear/approximate attention} methods instead modify the attention computation itself: \textcite{wang2020linformerselfattentionlinearcomplexity} project keys and values to a smaller sequence dimension under a low-rank assumption, while \textcite{choromanski2022rethinkingattentionperformers} approximate softmax attention through positive orthogonal random features (FAVOR+) for linear-time computation with stability guarantees. A third, complementary line of work targets the autoregressive inference regime where the KV cache, not the attention matrix, dominates memory: \textcite{shazeer2019fasttransformerdecodingwritehead} and \textcite{ainslie2023gqatraininggeneralizedmultiquery} reduce KV memory by sharing or grouping keys and values across heads (MQA/GQA); \textcite{kwon2023efficientmemorymanagementlarge} treat KV storage as an OS-style paging problem in the PagedAttention/vLLM serving system; \textcite{hooper2025kvquant10millioncontext} push context limits via aggressive KV-cache quantization; and \textcite{xiao2024efficientstreaminglanguagemodels} retain only attention sinks plus a sliding window for streaming inference.
+
+\textbf{Gap identification.} Two gaps emerge from this literature, both relevant to the present study. First, despite their adjacency, IO-aware exact attention and KV-cache management are typically evaluated in isolation: kernel-level papers report training-time microbenchmarks at fixed context lengths, while serving-system papers report throughput on KV-management techniques without controlling for the underlying attention kernel. The interaction between the two---whether their gains are additive, sub-additive, or super-additive at long context---is not systematically characterized. Second, evaluation across these methods is often inconsistent: efficient-Transformer comparisons frequently use heterogeneous tasks and settings, conflating architectural effects with pretraining and tuning differences. This evaluation inconsistency is precisely the methodological problem documented by efficient-Transformer benchmarks of the Long Range Arena variety, and it limits the field's ability to make defensible claims about which combinations of techniques actually help in real long-context inference. The gap matters practically because deployment decisions are made on the joint behavior of attention kernel, KV-cache layout, and workload, not on any one component in isolation; it matters theoretically because we lack a controlled empirical map from independent variables (kernel, cache policy, context length) to dependent variables (energy, memory, quality).
+
+\textbf{Positioning of the proposed study.} This study does not propose a new attention algorithm or a new KV-management primitive. Instead, it contributes a controlled, pre-registered empirical evaluation of how an IO-aware exact attention kernel and a KV-cache management strategy interact across context-length regimes on a single GPU, using a public long-context benchmark (LongBench) and four metrics (energy/token, peak memory, throughput, quality). The positioning is deliberately modest: the claim is that joint evaluation produces evidence the field currently lacks, not that any single technique is universally superior. By isolating each component through ablation and reporting Pareto trade-offs rather than single-number wins, the work is designed to address the evaluation-consistency gap while still producing the type of falsifiable, threshold-based result that the systems and architecture community can build on.
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+%  PART IV — RISK REGISTER, ETHICS, AND INTEGRITY
+%  (Rubric criterion 7 — 10 pts)
+% ══════════════════════════════════════════════════════════════════════════════
+\newpage
+\section*{Part IV: Risk Register, Ethics, and Integrity}
+\addcontentsline{toc}{section}{Part IV: Risk Register, Ethics, and Integrity}
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  9. RISK REGISTER
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Risk Register}
+
+\begin{table}[h!]
+\centering
+\caption{Risk Register}
+\label{tab:risks}
+\begin{tabularx}{\textwidth}{c X c c X X}
+\toprule
+\textbf{\#} & \textbf{Risk} & \textbf{Prob.} & \textbf{Impact} & \textbf{Mitigation} & \textbf{Fallback Plan} \\
+\midrule
+1 & GPU access or memory capacity insufficient for long-context runs (e.g., 16K context on 7B-class model) & M & H & Reserve compute early; profile peak memory at small scale and extrapolate before launching full sweep; quantize where appropriate & Reduce to a 3B-class model and/or cap context at 8K; report results within feasible regime \\
+\addlinespace
+2 & Custom CUDA / FlashAttention kernel portability issues across driver/GPU versions & M & H & Pin CUDA, PyTorch, and \texttt{flash-attn} versions in a lockfile; document driver version; run a kernel-correctness smoke test before each sweep & Fall back to PyTorch SDPA's built-in IO-aware path; report which kernel was used per run \\
+\addlinespace
+3 & NVML energy telemetry too coarse or noisy for per-token attribution & M & M & Aggregate over many tokens; replicate runs ($\geq 5$ seeds); cross-check against wall-power where available; report uncertainty intervals & Drop energy as a primary metric and demote it to a secondary indicator; emphasize peak memory and throughput \\
+\addlinespace
+4 & Baseline (vLLM/PagedAttention) not exactly reproducible due to upstream changes & M & M & Pin a specific vLLM commit and Docker image; archive baseline logs alongside intervention logs & Re-implement the relevant baseline behavior from the paper and clearly note the deviation \\
+\addlinespace
+5 & LongBench evaluation cost exceeds time budget & M & M & Use a stratified subset of tasks for the pilot; expand to full LongBench only for headline results & Report on the subset and explicitly flag remaining tasks as future work \\
+\addlinespace
+6 & Negative or null results (no meaningful gain from joint approach) & M & L & Design ablations so each component's effect is independently identifiable & Publish the negative result with mechanistic analysis (profiler traces) explaining why the regime did not benefit \\
+\addlinespace
+7 & Timeline slippage across ARE-I sprints & M & M & Sprint milestones with weekly check-ins; lock scope to a single GPU and a single model family for the pilot & Narrow scope to the kernel-only vs.\ baseline comparison and defer KV-cache combinations to ARE-II \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\noindent\textit{Scale: L = Low, M = Medium, H = High}
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  10. ETHICS AND DATA GOVERNANCE
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Ethics and Data Governance}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Data sources:} The study uses (a) publicly released open-weight LLMs from the Llama-2-7B--class and/or Mistral-7B--class families distributed via Hugging Face under their respective community licenses, and (b) the LongBench long-context evaluation suite (and, if needed, smaller open subsets) for downstream task evaluation. No new data is collected from human participants.
+    \item \textbf{Permissions and licensing:} Model weights are used under the terms of their published licenses (e.g., Llama-2 Community License, Apache~2.0 for Mistral-7B), and benchmark data is used under its published license (e.g., research/non-commercial terms for LongBench). Software dependencies (PyTorch, \texttt{flash-attn}, vLLM) are used under their respective open-source licenses (BSD/Apache~2.0). Each license is recorded in the repository's \texttt{LICENSES.md}.
+    \item \textbf{Privacy and security:} The benchmark data consists of public text and does not contain personally identifiable information (PII) about the researcher or third parties. No private user data, conversation logs, or proprietary corpora are used. Generated text is logged for evaluation purposes only and is not redistributed.
+    \item \textbf{IRB consideration:} This study uses publicly available benchmark data and open-weight models, and does not involve human subjects, interviews, or behavioral data collection; IRB approval is therefore not required.
+    \item \textbf{Data retention and access plan:} Experiment configurations, raw measurement logs (energy, memory, throughput, benchmark scores), and analysis scripts are stored in the project Git repository and retained for at least one year after the conclusion of the ARE-I trajectory. Access is read-only public for the configurations and analysis code; raw logs are made available on request to support reproducibility, redacted only where licensing terms require.
+\end{itemize}
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+%  APPENDICES
+% ══════════════════════════════════════════════════════════════════════════════
+\newpage
+\appendix
+\section*{Appendices}
+\addcontentsline{toc}{section}{Appendices}
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  APPENDIX C — AI USAGE LOG
+% ──────────────────────────────────────────────────────────────────────────────
+\section{AI Usage Log}
+\label{app:ai-usage}
+
+% If no AI tools were used, replace the table with:
+% \textit{No AI tools were used in the preparation of this document.}
+
+The following AI tools were used in the preparation of this document. For each tool, the table records the purpose of use, what was independently verified, and what is entirely my own intellectual contribution.
+
+\begin{table}[h!]
+\centering
+\caption{AI Tool Usage Log}
+\label{tab:ai-usage}
+\renewcommand{\arraystretch}{1.4}
+\begin{small}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} X >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.4cm}}
+\toprule
+\textbf{Tool} & \textbf{Purpose} & \textbf{Independently Verified} & \textbf{Original Work} \\
+\midrule
+ChatGPT with Internet & Searched for research papers on LLMs and their current limitations & All papers verified against Google Scholar and publisher databases; citations cross-checked for accuracy & All analysis, synthesis, claim formulation, and writing are entirely my own \\
+\addlinespace
+ChatGPT with Internet & Searched for research papers on attention mechanisms and the problem of dense attention & All papers verified against Google Scholar and publisher databases; relevance assessed independently & All interpretation, gap identification, and research positioning are entirely my own \\
+\addlinespace
+ChatGPT with Internet & Used to work through Exercises 1.1--1.6 (topic discovery, neutrality plan, scoping, academic perspective, query refinement, terminology) and to surface candidate research-gap framings & All outputs verified independently against primary sources, course readings (Creswell; Booth, Colomb, \& Williams), and assignment requirements & The research framing, scope, claim, falsifiability thresholds, and final wording are entirely my own \\
+\addlinespace
+NotebookLM (Gemini) & Summarized key findings from collected papers (FlashAttention v1/v2/v3, Long Range Arena, BigBird, Longformer, Linformer, Performer) into reading notes stored in \texttt{knowledge/a02/notes/} & All summaries verified against the original PDFs in \texttt{references/papers/}; technical claims (IO-complexity, sequence-length sweeps, hardware setup) cross-checked against the source papers & All critical analysis, gap identification (joint kernel + KV-cache evaluation gap; evaluation-consistency gap), and research direction decisions are entirely my own \\
+\addlinespace
+Elicit & Searched for related papers to expand the literature review (KV-cache management, MQA/GQA, PagedAttention, KVQuant, StreamingLLM) & All returned papers verified for relevance and credibility; citations confirmed against original sources and added to \texttt{references.bib} only after manual review & All selection criteria, thematic grouping (sparse vs.\ linear vs.\ IO-aware vs.\ KV-cache management), and synthesis are entirely my own \\
+\addlinespace
+Claude Code (Anthropic) & (a)~Scaffolded the LaTeX document structure and \texttt{references.bib}; (b)~formatted tables (metrics, quant/qual distinctions, risk register, AI usage log); (c)~drafted section prose from my reading notes (anchor paper summary, Creswell justification, reasoning framework, implementation methodology, literature review seed, search map); (d)~diagnosed and fixed LaTeX compile errors & Every section was reviewed line-by-line against my reading notes and source PDFs; numeric thresholds (energy, memory, throughput, quality), hardware settings (A100, head dim 64, batch 16, sequence-length sweep), and citation accuracy were verified manually; generic AI output was rejected and replaced with project-specific content & The research question, claim, scope, falsifiability thresholds, baseline selection, metric definitions, neutrality controls, gap identification, and study positioning are entirely my own intellectual decisions; AI was used to articulate and format these decisions in academic prose, not to make them \\
+\addlinespace
+Grammarly & Grammar, spelling, and style checks on draft prose & All accepted suggestions reviewed individually; rejected changes that altered technical meaning & All technical claims, terminology choices, and final phrasing are my responsibility \\
+\bottomrule
+\end{tabularx}
+\end{small}
+\end{table}
+
+\noindent\textbf{Disclaimer:} I remain responsible for the correctness, originality, and scholarly integrity of this submission.
+
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  APPENDIX B — SEARCH MAP (Exercise 1.6 output)
+% ──────────────────────────────────────────────────────────────────────────────
+\section{Search Map}
+\label{app:search-map}
+
+This appendix records the librarian-style search artifacts used to scope the literature for this contract.
+
+\subsection{Keywords and Subject Terms}
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Primary keywords:} efficient transformers, IO-aware attention, FlashAttention, dense self-attention, KV cache, KV-cache compression, KV-cache management, paged attention, long-context inference, GPU memory bandwidth, HBM, on-chip SRAM, tiling, kernel fusion.
+    \item \textbf{Adjacent keywords:} sparse attention, linear attention, low-rank attention, Multi-Query Attention (MQA), Grouped-Query Attention (GQA), KV quantization, attention sinks, streaming LLM, long-document Transformer, Long Range Arena (LRA), benchmarking efficient Transformers.
+    \item \textbf{Subject terms (ACM/IEEE-style):} Computing methodologies $\to$ Machine learning $\to$ Neural networks; Computer systems organization $\to$ Single instruction, multiple data; Hardware $\to$ Hardware accelerators; Information systems $\to$ Information retrieval $\to$ Evaluation of retrieval results.
+\end{itemize}
+
+\subsection{Prevalent Authors}
+\begin{itemize}[leftmargin=2em]
+    \item Tri Dao --- FlashAttention v1/v2/v3, exact IO-aware attention.
+    \item Iz Beltagy, Matthew E. Peters, Arman Cohan --- Longformer, sparse local + global attention.
+    \item Manzil Zaheer (et al.) --- BigBird, sparse attention with theoretical expressivity.
+    \item Sinong Wang (et al.) --- Linformer, low-rank attention approximation.
+    \item Krzysztof Choromanski (et al.) --- Performer, FAVOR+ kernel approximation.
+    \item Noam Shazeer; Joshua Ainslie (et al.) --- MQA / GQA, KV-cache reduction via head sharing.
+    \item Woosuk Kwon (et al.) --- PagedAttention / vLLM, OS-style KV memory management.
+    \item Yi Tay (et al.) --- Long Range Arena and Efficient Transformers survey.
+\end{itemize}
+
+\subsection{Papers Skimmed (10+)}
+\begin{enumerate}[leftmargin=2em]
+    \item \textcite{vaswani2023attentionneed} --- foundational Transformer.
+    \item \textcite{dao2022flashattentionfastmemoryefficientexact} --- FlashAttention v1 (anchor).
+    \item \textcite{dao2023flashattention2fasterattentionbetter} --- FlashAttention v2.
+    \item \textcite{shah2024flashattention3fastaccurateattention} --- FlashAttention v3.
+    \item \textcite{beltagy2020longformerlongdocumenttransformer} --- Longformer.
+    \item \textcite{zaheer2021bigbirdtransformerslonger} --- BigBird.
+    \item \textcite{wang2020linformerselfattentionlinearcomplexity} --- Linformer.
+    \item \textcite{choromanski2022rethinkingattentionperformers} --- Performer / FAVOR+.
+    \item \textcite{shazeer2019fasttransformerdecodingwritehead} --- MQA.
+    \item \textcite{ainslie2023gqatraininggeneralizedmultiquery} --- GQA.
+    \item \textcite{kwon2023efficientmemorymanagementlarge} --- PagedAttention / vLLM.
+    \item \textcite{hooper2025kvquant10millioncontext} --- KVQuant.
+    \item \textcite{xiao2024efficientstreaminglanguagemodels} --- StreamingLLM with attention sinks.
+\end{enumerate}
+
+\subsection{Search Strategy and Citation Chaining}
+Initial searches were performed on Google Scholar, arXiv, and the ACL/NeurIPS/ICML proceedings databases using the primary keywords above. Forward citation chaining from the FlashAttention v1 paper produced the v2/v3 follow-ups and the PagedAttention/vLLM systems thread; backward citation chaining produced the foundational Transformer paper and the early sparse/linear attention literature. Subject-term search through the institutional library guide surfaced the Long Range Arena benchmarking paper, which motivated the evaluation-consistency framing in the literature review seed.
+
+
+% ──────────────────────────────────────────────────────────────────────────────
+%  REFERENCES
+% ──────────────────────────────────────────────────────────────────────────────
+\newpage
+\nocite{*}
+\printbibliography[title={References}]
+
+\end{document}
